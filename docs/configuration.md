@@ -237,4 +237,20 @@ Changes discrete mouse wheel scrolling; each axis is configured separately. Cont
 
 `reverse` inverts the axis in any mode. In `byLines` and `byPixels`, movements smaller than one line from high-resolution wheels are ignored so they do not each count as a full notch.
 
-Not supported yet: the `acceleration` field, `smoothing` fields other than `response`, per-device scope (`vendorId`/`productId`), `displayId`, and pointer speed and acceleration.
+Not supported yet: the `acceleration` field, `smoothing` fields other than `response`, per-device scope (`vendorId`/`productId`) for scrolling, and `displayId`.
+
+### One mouse without pointer acceleration
+
+```json
+{
+  "id": "2b0c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b",
+  "name": "MX Master 4: no acceleration",
+  "enabled": true,
+  "profileId": "default",
+  "priority": 50,
+  "scope": {"deviceClass": "mouse", "vendorId": "0x046D", "productId": "0xB042"},
+  "pointer": {"accelerationMode": "disabled"}
+}
+```
+
+macOS keeps one acceleration preference for all pointing devices, so turning it off in System Settings also changes the trackpad. This setting turns acceleration off for the one mouse named by `vendorId` and `productId` (both required) and leaves trackpads and other mice as macOS sets them. Clavimo sets it again within a few seconds when macOS rewrites it (the mouse reconnects or a slider in System Settings moves) and gives the mouse back to macOS when the setting or Clavimo is switched off. `accelerationMode` `system` leaves the mouse to macOS; `custom`, `acceleration` and `speedMultiplier` are not supported yet. Pointer and scrolling go in separate settings; Mouse & Scrolling lists pointer settings per mouse instead of the Rules pane.

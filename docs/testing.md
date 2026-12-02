@@ -60,6 +60,7 @@ Behavior that depends on macOS, keyboards and mice has to be checked by hand. Re
 31. **Compass from an assistant.** A compass and the rule that opens it, pasted together from an assistant's answer, appear in the preview and work after applying.
 32. **Ready-made setups.** In Ready-made setups, the setups that fit the connected hardware are marked; switching one on adds exactly its listed changes, Undo restores the previous configuration, and Switch Off removes only what the setup added. A change that clashes with an existing rule or a macOS gesture (for example four-finger swipes kept by Mission Control) is left out with its reason. The welcome guide, shown again from General, offers the same setups.
 33. **Modifier tap.** With ⌘ + ⇧ tapped set to open the compass: tapping both alone opens it as a panel and tapping again closes it; ⇧⌘4, ⇧⌘-click on a link and holding ⌘ + ⇧ for a second do not open it.
+34. **One mouse without acceleration.** With acceleration on in System Settings > Mouse and No acceleration switched on for one mouse in Mouse & Scrolling: slow and fast movements of that mouse cover the same distance, the trackpad still accelerates, the switch survives reconnecting the mouse and moving the speed slider, and switching it or Clavimo off brings the acceleration back.
 
 ### Results
 

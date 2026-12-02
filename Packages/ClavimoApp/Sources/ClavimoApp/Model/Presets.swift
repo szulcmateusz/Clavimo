@@ -51,6 +51,8 @@ enum PresetChange {
     case keyboard(KeyboardRuleDraft, id: String?)
     case setting(RuleDraft)
     case compass(CompassDraft)
+    /// No pointer acceleration for one mouse.
+    case noAcceleration(DeviceID, name: String)
 }
 
 enum Presets {
@@ -166,6 +168,14 @@ enum Presets {
                     }
                 },
                 wheelItem(defaultOn: { !$0.usesLogiOptions }),
+                PresetItem(id: "noAcceleration", title: String(localized: "Mouse without acceleration"),
+                           detail: String(localized: "The pointer moves exactly as far as your hand, however fast you move. Only this mouse changes; the trackpad keeps its acceleration."),
+                           defaultOn: { _ in false },
+                           unavailable: { hardware, _ in
+                               hardware.mice.isEmpty ? String(localized: "Connect the mouse first.") : nil
+                           }) { context in
+                    context.hardware.mice.first.map { [.noAcceleration($0.id, name: $0.name)] } ?? []
+                },
             ],
             note: { hardware in
                 hardware.usesLogiOptions

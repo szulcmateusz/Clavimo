@@ -19,6 +19,8 @@ struct Hardware: Equatable {
 
     var hasTrackpad = false
     var hasMouse = false
+    /// The separate mice, in the order they were found.
+    var mice: [Device] = []
     var hasLogitech = false
     /// Other input apps that are running, by name.
     var otherApps: [String] = []
@@ -44,6 +46,7 @@ struct Hardware: Equatable {
             // receiver looks like both.
             if name.contains("mouse") || !device.isKeyboard || device.id.vendorID == Self.logitechVendor {
                 hasMouse = true
+                if !mice.contains(where: { $0.id == device.id }) { mice.append(device) }
             }
         }
     }

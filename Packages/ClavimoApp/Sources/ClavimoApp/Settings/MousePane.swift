@@ -1,3 +1,5 @@
+import ClavimoCore
+import ClavimoQuartz
 import SwiftUI
 
 struct MousePane: View {
@@ -7,6 +9,8 @@ struct MousePane: View {
     @State private var ruleID: String?
     @State private var errorMessage: String?
     @State private var accelerationEnabled = SystemChecks.pointerAccelerationEnabled
+    @State private var connectedMice: [MouseRow] = []
+    @State private var accelerationError: String?
 
     static var defaultDraft: RuleDraft {
         var draft = RuleDraft()
@@ -73,29 +77,88 @@ struct MousePane: View {
                     }
                 }
 
-                Card {
-                    HStack(alignment: .top, spacing: Spacing.m) {
-                        Image(systemName: "cursorarrow.motionlines").font(.title2).foregroundStyle(Brand.violet).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Spacing.xs) {
-                            HStack {
-                                Text(String(localized: "Pointer acceleration")).font(.headline)
-                                StatusChip(text: accelerationEnabled ? String(localized: "On") : String(localized: "Off"),
-                                           kind: accelerationEnabled ? .info : .active)
-                            }
-                            Text(String(localized: "macOS sets pointer speed and acceleration for all mice. Turn acceleration off in Mouse > Advanced for movement that matches your hand exactly."))
-                                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            Button(String(localized: "Open Mouse Settings")) { SystemSettingsLink.open(.mouse) }
-                        }
-                    }
-                }
+                accelerationCard
             }
             .padding(Spacing.xl)
         }
         .navigationTitle(String(localized: "Mouse & Scrolling"))
-        .onAppear(perform: load)
+        .onAppear {
+            load()
+            refreshMice()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             accelerationEnabled = SystemChecks.pointerAccelerationEnabled
+            refreshMice()
         }
+    }
+
+    // MARK: - Acceleration per mouse
+
+    struct MouseRow: Identifiable, Equatable {
+        let device: DeviceID
+        let name: String
+        let connected: Bool
+        var id: DeviceID { device }
+    }
+
+    private var accelerationCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                SectionHeader(title: String(localized: "Pointer acceleration"),
+                              subtitle: String(localized: "Turn acceleration off for one mouse only: the pointer then moves exactly as far as your hand. The trackpad and other mice keep what is set in macOS."))
+                if !accelerationEnabled {
+                    HStack(alignment: .top, spacing: Spacing.s) {
+                        Image(systemName: "info.circle").foregroundStyle(Brand.violet).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            Text(String(localized: "macOS has acceleration off for every device, the trackpad included. To keep it on the trackpad, turn it back on in Mouse > Advanced and use the switches below instead."))
+                                .font(.callout).fixedSize(horizontal: false, vertical: true)
+                            Button(String(localized: "Open Mouse Settings")) { SystemSettingsLink.open(.mouse) }
+                        }
+                    }
+                }
+                if connectedMice.isEmpty {
+                    Text(String(localized: "Connect a mouse to choose it here."))
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    ForEach(connectedMice) { mouse in
+                        HStack(spacing: Spacing.m) {
+                            Image(systemName: "computermouse").foregroundStyle(.secondary).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: mouse.name)
+                                if !mouse.connected {
+                                    Text(String(localized: "Not connected")).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            Toggle(String(localized: "No acceleration"), isOn: Binding(
+                                get: { editor.pointerAccelerationOff.contains(mouse.device) },
+                                set: { off in
+                                    accelerationError = editor.setPointerAcceleration(off: off, for: mouse.device, name: mouse.name)
+                                }
+                            ))
+                            .toggleStyle(.switch)
+                        }
+                    }
+                    Text(String(localized: "The speed slider in macOS may stop changing a mouse without acceleration; set its speed with the mouse's sensitivity (DPI), for example in Logi Options+. Switching the setting or Clavimo off gives the mouse back to macOS."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                if let accelerationError {
+                    Label(accelerationError, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.callout)
+                }
+            }
+        }
+    }
+
+    /// Connected mice, then mice set up here that are not connected now.
+    private func refreshMice() {
+        var rows = PointerAcceleration.status().map { MouseRow(device: $0.device, name: $0.name, connected: true) }
+        for device in editor.pointerAccelerationOff.sorted(by: { $0.description < $1.description })
+            where !rows.contains(where: { $0.device == device }) {
+            let name = (editor.document?.deviceSettings ?? []).first { PointerSettings.device($0) == device }?["name"]?.string
+                .flatMap { $0.split(separator: ":").first.map(String.init) }
+            rows.append(MouseRow(device: device, name: name ?? device.description, connected: false))
+        }
+        connectedMice = rows
     }
 
     private var hasChanges: Bool {

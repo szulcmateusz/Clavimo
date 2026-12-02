@@ -29,6 +29,7 @@ Clavimo is a native, open source menu bar app that remaps keys and combines your
 | Actions: next and previous Space, Mission Control, application windows | Experimental | Uses the macOS Control + Arrow shortcuts, which must be enabled. |
 | Reverse the mouse wheel without changing the trackpad | Available | Verified in daily use with a USB Logitech G102. |
 | Scroll distance per axis: system, accelerated, a fixed number of lines or pixels per notch, or smooth scrolling that glides each notch like a trackpad | Experimental | Applies to all mouse wheels; per-device scrolling is not supported yet. |
+| Pointer acceleration off for one mouse, the trackpad keeping its acceleration | Experimental | Set per mouse in Mouse & Scrolling; switching it or Clavimo off gives the mouse back to macOS. |
 | Trackpad gestures: taps with 2-5 fingers, tip taps, swipes with 3-5 fingers, optionally with a held key | Experimental | Uses Apple's private MultitouchSupport framework, like other gesture tools; reading touches was verified on a built-in trackpad. macOS keeps its own gestures, so overlapping movements do both. |
 | Trackpad clicks with 3-5 fingers or in a corner (also with tap to click) | Experimental | The click is replaced by the action. |
 | Turn two fingers like a knob (for example volume or brightness), and give a gesture different jobs on the left, right, top or bottom half of the trackpad | Experimental | Trackpad scrolling is held still while fingers turn. |

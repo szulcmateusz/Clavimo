@@ -49,6 +49,8 @@ final class AgentController {
     @ObservationIgnored private var resumeTimer: Timer?
     @ObservationIgnored private var isRecordingKey = false
     @ObservationIgnored private let capsLock = CapsLockMapping()
+    @ObservationIgnored private let pointerAcceleration = PointerAcceleration()
+    @ObservationIgnored private var pointerTimer: Timer?
     @ObservationIgnored private var secureInputTimer: Timer?
 
     init(store: ConfigStore) {
@@ -277,6 +279,7 @@ final class AgentController {
                 capsLockStatus = capsLock.status
             }
             startSecureInputWatch(if: !rules.remapCandidates.isEmpty || !rules.keyBindings.isEmpty)
+            startPointerAcceleration(loaded?.pointerAccelerationOff ?? [])
         } catch {
             // Creation fails when permissions are missing or were revoked.
             inputs.permissionsGranted = false
@@ -289,6 +292,7 @@ final class AgentController {
         compass.reset()
         capsLock.stop()
         capsLockStatus = CapsLockMapping.Status()
+        startPointerAcceleration([])
         startSecureInputWatch(if: false)
         showOverlay(KeyboardOverlay())
     }
@@ -297,6 +301,21 @@ final class AgentController {
         guard value != overlay else { return }
         overlay = value
         onOverlayChange(value)
+    }
+
+    /// Mice without acceleration. macOS rewrites a mouse's acceleration when
+    /// its settings change or the mouse reconnects, so it is checked every
+    /// few seconds while any mouse is chosen; stopping gives every changed
+    /// mouse the system value back.
+    private func startPointerAcceleration(_ devices: Set<DeviceID>) {
+        pointerTimer?.invalidate()
+        pointerTimer = nil
+        let controller = pointerAcceleration
+        controller.apply(devices)
+        guard !devices.isEmpty else { return }
+        pointerTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
+            DispatchQueue.global(qos: .utility).async { controller.refresh() }
+        }
     }
 
     /// Keyboard rules stop silently while Secure Input is on; checking every

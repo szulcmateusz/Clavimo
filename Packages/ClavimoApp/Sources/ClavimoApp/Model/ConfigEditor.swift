@@ -54,7 +54,7 @@ final class ConfigEditor {
             return Row(id: rule.id, source: .rule, name: rule.name, enabled: rule.enabled, profileID: rule.profileId, draft: draft,
                        keyboard: draft == nil ? KeyboardRuleDraft(rule: rule) : nil)
         }
-        for setting in document.deviceSettings ?? [] {
+        for setting in document.deviceSettings ?? [] where !PointerSettings.isPointer(setting) {
             guard let id = setting["id"]?.string else { continue }
             let draft = RuleDraft(deviceSetting: setting)
             result.append(Row(id: id, source: .deviceSetting, name: setting["name"]?.string ?? id,
@@ -307,6 +307,36 @@ final class ConfigEditor {
         updated.rules.removeAll { $0.profileId == id }
         updated.deviceSettings?.removeAll { $0["profileId"]?.string == id }
         if updated.activeProfileId == id { updated.activeProfileId = profile.inherits ?? updated.profiles[0].id }
+        return commit(updated)
+    }
+
+    // MARK: Pointer acceleration
+
+    /// Mice without acceleration in the active profile and the profiles it
+    /// inherits from.
+    var pointerAccelerationOff: Set<DeviceID> {
+        let chain = Set([activeProfileID] + ancestors(of: activeProfileID))
+        return Set((document?.deviceSettings ?? []).filter { chain.contains($0["profileId"]?.string ?? "") }
+            .compactMap(PointerSettings.device))
+    }
+
+    /// Turns acceleration off or back on for one mouse. The setting goes to
+    /// the profile everything else inherits from, so switching profiles
+    /// keeps the mouse as it is.
+    @discardableResult
+    func setPointerAcceleration(off: Bool, for device: DeviceID, name: String) -> String? {
+        guard var updated = document else { return lastError ?? "Configuration is not loaded." }
+        let chain = [activeProfileID] + ancestors(of: activeProfileID)
+        var settings = updated.deviceSettings ?? []
+        settings.removeAll { setting in
+            PointerSettings.device(setting) == device && chain.contains(setting["profileId"]?.string ?? "")
+        }
+        if off {
+            settings.append(PointerSettings.make(id: UUID().uuidString.lowercased(),
+                                                 name: String(localized: "\(name): no acceleration"),
+                                                 profileID: chain.last ?? activeProfileID, device: device))
+        }
+        updated.deviceSettings = settings.isEmpty ? nil : settings
         return commit(updated)
     }
 

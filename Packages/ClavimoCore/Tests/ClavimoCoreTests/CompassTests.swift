@@ -445,3 +445,33 @@ struct ModifierTapTests {
         #expect(config.definitions == [.modifierTap(id: "r1", modifiers: [.command, .shift], output: .action(.missionControl))])
     }
 }
+
+@Suite("Pointer acceleration per mouse")
+struct PointerAccelerationConfigTests {
+    static func document(_ settings: String) -> String {
+        """
+        {"schemaVersion": 1, "configId": "c", "engine": {"enabledOnLaunch": true, "failOpen": true},
+         "activeProfileId": "default", "profiles": [{"id": "default", "name": "Default", "inherits": null}],
+         "rules": [], "macros": [], "deviceSettings": [\(settings)]}
+        """
+    }
+
+    static func setting(_ id: String, vendor: String = "0x046D", product: String = "0xB042", pointer: String) -> String {
+        #"{"id": "\#(id)", "name": "\#(id)", "enabled": true, "profileId": "default", "priority": 50, "scope": {"deviceClass": "mouse", "vendorId": "\#(vendor)", "productId": "\#(product)"}, "pointer": \#(pointer)}"#
+    }
+
+    @Test func oneMouseWithoutAcceleration() throws {
+        let config = try ConfigDocument.decode(Data(Self.document(Self.setting("a", pointer: #"{"accelerationMode": "disabled"}"#)).utf8)).interpret()
+        #expect(config.unsupported.isEmpty)
+        #expect(config.pointerAccelerationOff == [DeviceID(vendorID: 0x046D, productID: 0xB042)])
+        #expect(config.definitions.isEmpty, "a device setting, not an event rule")
+    }
+
+    @Test func settingsForEveryMouseOrSpeedAreNotSupported() throws {
+        let everyMouse = #"{"id": "b", "name": "b", "enabled": true, "profileId": "default", "priority": 50, "scope": {"deviceClass": "mouse"}, "pointer": {"accelerationMode": "disabled"}}"#
+        let speed = Self.setting("c", pointer: #"{"accelerationMode": "disabled", "speedMultiplier": 2}"#)
+        let config = try ConfigDocument.decode(Data(Self.document([everyMouse, speed].joined(separator: ",")).utf8)).interpret()
+        #expect(config.unsupported.map(\.reason) == [.pointerSettings, .pointerSettings])
+        #expect(config.pointerAccelerationOff.isEmpty)
+    }
+}

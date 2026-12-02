@@ -64,7 +64,7 @@ struct PresetTests {
             document = PresetEngine.apply(preset, items: Set(preset.items.map(\.id)), to: document, hardware: Self.everything).document
         }
         try check(document)
-        #expect(document.deviceSettings?.count == 1)
+        #expect(document.deviceSettings?.count == 2, "the wheel and the mouse without acceleration")
     }
 
     @Test func gesturesMacOSUsesAreLeftOut() {
@@ -146,6 +146,21 @@ struct PresetTests {
         let outcome = PresetEngine.apply(Presets.mouse, items: ["compass"], to: document, hardware: Self.everything)
         #expect(outcome.skipped.map(\.item) == ["compass"])
         #expect(outcome.document == document)
+    }
+
+    @Test func theMouseWithoutAccelerationIsTheConnectedOne() throws {
+        let outcome = PresetEngine.apply(Presets.mouse, items: ["noAcceleration"], to: Self.empty, hardware: Self.everything)
+        #expect(outcome.applied == ["noAcceleration"])
+        #expect(try outcome.document.interpret().pointerAccelerationOff == [Self.receiver.id])
+        let laptop = PresetEngine.apply(Presets.mouse, items: ["noAcceleration"], to: Self.empty, hardware: Hardware(devices: [Self.builtIn]))
+        #expect(laptop.skipped.map(\.item) == ["noAcceleration"], "the trackpad is never changed")
+    }
+
+    @Test func pointerSettingsStayOutOfTheRulesList() throws {
+        var document = Self.empty
+        document.deviceSettings = [PointerSettings.make(id: "p", name: "MX", profileID: "default", device: DeviceID(vendorID: 1133, productID: 45122))]
+        #expect(PointerSettings.device(document.deviceSettings![0]) == DeviceID(vendorID: 1133, productID: 45122))
+        #expect(try document.interpret().unsupported.isEmpty)
     }
 
     @Test func rulesGoToTheActiveProfile() throws {
