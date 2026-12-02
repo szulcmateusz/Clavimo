@@ -99,11 +99,6 @@ enum PresetEngine {
                 var settings = document.deviceSettings ?? []
                 settings.append(draft.makeDeviceSetting(id: settingID(preset, item)))
                 document.deviceSettings = settings
-            case let .noAcceleration(device, name):
-                var settings = document.deviceSettings ?? []
-                settings.append(PointerSettings.make(id: settingID(preset, item), name: String(localized: "\(name): no acceleration"),
-                                                     profileID: document.activeProfileId, device: device))
-                document.deviceSettings = settings
             case var .compass(compass):
                 // Presets name their compasses with `compassID`, so the
                 // trigger rules of the same item already point to it.

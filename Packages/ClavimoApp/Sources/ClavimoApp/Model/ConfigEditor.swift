@@ -312,29 +312,40 @@ final class ConfigEditor {
 
     // MARK: Pointer acceleration
 
-    /// Mice without acceleration in the active profile and the profiles it
-    /// inherits from.
-    var pointerAccelerationOff: Set<DeviceID> {
-        let chain = Set([activeProfileID] + ancestors(of: activeProfileID))
-        return Set((document?.deviceSettings ?? []).filter { chain.contains($0["profileId"]?.string ?? "") }
-            .compactMap(PointerSettings.device))
+    /// Which mice move without acceleration in the active profile.
+    var pointerAcceleration: PointerAccelerationPolicy {
+        (try? document?.interpret())?.pointerAcceleration ?? PointerAccelerationPolicy()
     }
 
-    /// Turns acceleration off or back on for one mouse. The setting goes to
-    /// the profile everything else inherits from, so switching profiles
-    /// keeps the mouse as it is.
+    /// Whether every mouse moves without acceleration. Mice set one by one
+    /// keep their own setting.
+    @discardableResult
+    func setAllMiceAcceleration(off: Bool) -> String? {
+        setPointer(nil, off: off, keep: !off, name: String(localized: "Every mouse: acceleration from macOS"))
+    }
+
+    /// Turns acceleration off or on for one mouse. A mouse that matches the
+    /// setting for every mouse needs no setting of its own.
     @discardableResult
     func setPointerAcceleration(off: Bool, for device: DeviceID, name: String) -> String? {
+        let keep = off != pointerAcceleration.allMiceOff
+        return setPointer(device, off: off, keep: keep,
+                          name: off ? String(localized: "\(name): no acceleration") : String(localized: "\(name): acceleration from macOS"))
+    }
+
+    /// Replaces the pointer setting for `device` (nil: every mouse) in the
+    /// active profile's chain. It goes to the profile everything inherits
+    /// from, so switching profiles keeps the mice as they are.
+    private func setPointer(_ device: DeviceID?, off: Bool, keep: Bool, name: String) -> String? {
         guard var updated = document else { return lastError ?? "Configuration is not loaded." }
         let chain = [activeProfileID] + ancestors(of: activeProfileID)
         var settings = updated.deviceSettings ?? []
         settings.removeAll { setting in
-            PointerSettings.device(setting) == device && chain.contains(setting["profileId"]?.string ?? "")
+            PointerSettings.target(setting) == .some(device) && chain.contains(setting["profileId"]?.string ?? "")
         }
-        if off {
-            settings.append(PointerSettings.make(id: UUID().uuidString.lowercased(),
-                                                 name: String(localized: "\(name): no acceleration"),
-                                                 profileID: chain.last ?? activeProfileID, device: device))
+        if keep {
+            settings.append(PointerSettings.make(id: UUID().uuidString.lowercased(), name: name,
+                                                 profileID: chain.last ?? activeProfileID, device: device, off: off))
         }
         updated.deviceSettings = settings.isEmpty ? nil : settings
         return commit(updated)

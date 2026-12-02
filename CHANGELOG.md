@@ -12,7 +12,7 @@ All notable changes to this project are documented in this file. The format is b
 - A new trigger: modifiers tapped together, for example ⌘ and ⇧ pressed and released without anything else. Shortcuts that use them keep working. The trackpad setup uses it to open the action compass on a laptop without a mouse, and the Compass pane offers it under Open with.
 - The welcome guide offers the setups that fit your hardware instead of single rules, and can be shown again from General.
 - The Overview recommends two setups for what is connected.
-- Pointer acceleration off for one mouse only. macOS turns acceleration off for every device at once, the trackpad included; Mouse & Scrolling now has a switch per mouse, and the trackpad keeps its acceleration. The mouse setup offers it too.
+- Mice move without pointer acceleration, while the trackpad keeps it. macOS turns acceleration on or off for every device at once; Clavimo now turns it off for each mouse, including mice connected later. Mouse & Scrolling has a switch for every mouse and one per mouse, and switching Clavimo off gives the mice back to macOS.
 
 ### Fixed
 

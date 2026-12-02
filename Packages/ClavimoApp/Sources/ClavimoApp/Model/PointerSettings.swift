@@ -1,19 +1,23 @@
 import ClavimoCore
 import Foundation
 
-/// Device settings that turn pointer acceleration off for one mouse. They
-/// live in `deviceSettings` with the mouse's vendor and product IDs and are
+/// Device settings for mouse pointer acceleration. Every mouse moves
+/// without acceleration unless a setting says otherwise: one for every mouse
+/// (no vendorId and productId) and one per mouse for exceptions. They are
 /// set in Mouse & Scrolling, not in the rules list.
 enum PointerSettings {
-    static func make(id: String, name: String, profileID: String, device: DeviceID) -> JSONValue {
-        .object([
+    /// `device` nil means every mouse.
+    static func make(id: String, name: String, profileID: String, device: DeviceID?, off: Bool) -> JSONValue {
+        var scope: [String: JSONValue] = ["deviceClass": .string("mouse")]
+        if let device {
+            scope["vendorId"] = .string(hex(device.vendorID))
+            scope["productId"] = .string(hex(device.productID))
+        }
+        return .object([
             "id": .string(id), "name": .string(name), "enabled": .bool(true),
             "profileId": .string(profileID), "priority": .number(50),
-            "scope": .object([
-                "deviceClass": .string("mouse"),
-                "vendorId": .string(hex(device.vendorID)), "productId": .string(hex(device.productID)),
-            ]),
-            "pointer": .object(["accelerationMode": .string("disabled")]),
+            "scope": .object(scope),
+            "pointer": .object(["accelerationMode": .string(off ? "disabled" : "system")]),
         ])
     }
 
@@ -22,13 +26,14 @@ enum PointerSettings {
         setting["pointer"] != nil && setting["scrolling"] == nil
     }
 
-    /// The mouse an enabled "no acceleration" setting is for.
-    static func device(_ setting: JSONValue) -> DeviceID? {
-        guard isPointer(setting), setting["enabled"] == .bool(true),
-              setting["pointer"]?["accelerationMode"]?.string == "disabled",
-              let vendor = setting["scope"]?["vendorId"]?.string.flatMap(number),
-              let product = setting["scope"]?["productId"]?.string.flatMap(number) else { return nil }
-        return DeviceID(vendorID: vendor, productID: product)
+    /// What a pointer setting is for: `.some(nil)` for every mouse,
+    /// `.some(device)` for one mouse, nil when it is not a pointer setting.
+    static func target(_ setting: JSONValue) -> DeviceID?? {
+        guard isPointer(setting), setting["scope"]?["deviceClass"]?.string == "mouse" else { return nil }
+        let vendor = setting["scope"]?["vendorId"]?.string.flatMap(number)
+        let product = setting["scope"]?["productId"]?.string.flatMap(number)
+        if let vendor, let product { return .some(DeviceID(vendorID: vendor, productID: product)) }
+        return .some(nil)
     }
 
     static func hex(_ value: Int) -> String { String(format: "0x%04X", value) }

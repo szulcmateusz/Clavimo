@@ -239,18 +239,29 @@ Changes discrete mouse wheel scrolling; each axis is configured separately. Cont
 
 Not supported yet: the `acceleration` field, `smoothing` fields other than `response`, per-device scope (`vendorId`/`productId`) for scrolling, and `displayId`.
 
-### One mouse without pointer acceleration
+### Mice without pointer acceleration
+
+Every mouse moves without pointer acceleration by default, so the pointer travels exactly as far as the hand. Trackpads keep the acceleration set in macOS. macOS itself keeps one acceleration preference for all pointing devices, so turning it off in System Settings also changes the trackpad; Clavimo changes each mouse's own value instead.
+
+A setting for every mouse (no `vendorId` and `productId`) turns this off, and a setting for one mouse makes an exception either way:
 
 ```json
-{
-  "id": "2b0c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b",
-  "name": "MX Master 4: no acceleration",
-  "enabled": true,
-  "profileId": "default",
-  "priority": 50,
-  "scope": {"deviceClass": "mouse", "vendorId": "0x046D", "productId": "0xB042"},
-  "pointer": {"accelerationMode": "disabled"}
-}
+[
+  {
+    "id": "6f1e2d3c-4b5a-4968-8778-695a4b3c2d1e",
+    "name": "Every mouse: acceleration from macOS",
+    "enabled": true, "profileId": "default", "priority": 50,
+    "scope": {"deviceClass": "mouse"},
+    "pointer": {"accelerationMode": "system"}
+  },
+  {
+    "id": "2b0c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b",
+    "name": "MX Master 4: no acceleration",
+    "enabled": true, "profileId": "default", "priority": 50,
+    "scope": {"deviceClass": "mouse", "vendorId": "0x046D", "productId": "0xB042"},
+    "pointer": {"accelerationMode": "disabled"}
+  }
+]
 ```
 
-macOS keeps one acceleration preference for all pointing devices, so turning it off in System Settings also changes the trackpad. This setting turns acceleration off for the one mouse named by `vendorId` and `productId` (both required) and leaves trackpads and other mice as macOS sets them. Clavimo sets it again within a few seconds when macOS rewrites it (the mouse reconnects or a slider in System Settings moves) and gives the mouse back to macOS when the setting or Clavimo is switched off. `accelerationMode` `system` leaves the mouse to macOS; `custom`, `acceleration` and `speedMultiplier` are not supported yet. Pointer and scrolling go in separate settings; Mouse & Scrolling lists pointer settings per mouse instead of the Rules pane.
+`accelerationMode` is `disabled` (no acceleration) or `system` (as macOS sets it); `custom`, `acceleration` and `speedMultiplier` are not supported yet. The nearest profile decides. Clavimo applies the setting within a few seconds when a mouse connects or macOS rewrites it (for example when a slider in System Settings moves), and gives every mouse back to macOS when Clavimo is switched off. Pointer and scrolling go in separate settings; Mouse & Scrolling shows them as a switch for every mouse and one per mouse instead of in the Rules pane.

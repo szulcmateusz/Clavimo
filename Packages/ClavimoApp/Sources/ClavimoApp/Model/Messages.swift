@@ -40,7 +40,7 @@ enum Messages {
         case .trackpadSettings:
             String(localized: "Only mouse and trackpad settings are supported.")
         case .pointerSettings:
-            String(localized: "Only acceleration off for one mouse (with its vendorId and productId) is supported; pointer speed is set in System Settings > Mouse.")
+            String(localized: "A mouse pointer setting can only switch acceleration off or leave it to macOS; pointer speed is set in System Settings > Mouse.")
         case .noScrollChange:
             String(localized: "The scroll setting changes nothing.")
         case .perDeviceScrolling:

@@ -2,15 +2,15 @@ import ClavimoCore
 import Foundation
 import IOKit.hid
 
-/// Turns pointer acceleration off for chosen mice only.
+/// Turns pointer acceleration off for mice only, every mouse by default.
 ///
 /// macOS keeps one acceleration preference for every pointing device, so
-/// turning it off in System Settings also slows down the trackpad. Each mouse
+/// turning it off in System Settings also changes the trackpad. Each mouse
 /// service, however, keeps its own acceleration value. Clavimo sets that
-/// value to -1 (no acceleration) on the chosen mice, leaves trackpads and
-/// other mice alone, sets it again when macOS rewrites it (for example after
-/// the speed slider moves or the mouse reconnects), and gives every mouse
-/// back the system value when it stops.
+/// value to "none" on the mice the policy names, never touches trackpads,
+/// sets it again when macOS rewrites it or a mouse connects (the caller
+/// calls `refresh` every few seconds), and gives every mouse it changed back
+/// the system value when it stops.
 public final class PointerAcceleration: @unchecked Sendable {
     /// The value that means "no acceleration": -1.0 in 16.16 fixed point,
     /// what macOS itself writes for a scaling of -1. Any negative value
@@ -19,46 +19,48 @@ public final class PointerAcceleration: @unchecked Sendable {
     private static let keys = ["HIDMouseAcceleration", "HIDPointerAcceleration"]
 
     private let lock = NSLock()
-    private var devices: Set<DeviceID> = []
+    private var policy = PointerAccelerationPolicy(allMiceOff: false)
     /// Mice Clavimo changed, so only those are given the system value back.
     private var changed: Set<DeviceID> = []
 
     public init() {}
 
-    /// The mice to keep without acceleration; an empty set restores all.
-    public func apply(_ devices: Set<DeviceID>) {
+    /// Which mice to keep without acceleration. Mice Clavimo changed that
+    /// the policy no longer names get the system value back.
+    public func apply(_ policy: PointerAccelerationPolicy) {
         lock.lock()
         defer { lock.unlock() }
-        let released = changed.subtracting(devices)
-        self.devices = devices
+        self.policy = policy
+        var released: Set<DeviceID> = []
         Self.withMice { mice in
             for (service, device) in mice {
-                if devices.contains(device) {
+                if policy.isOff(device) {
                     // Remembered even when it was already off, so stopping
                     // always gives it the system value back.
                     changed.insert(device)
                     if !Self.isOff(service) { _ = Self.set(service, Self.off) }
-                } else if released.contains(device) {
+                } else if changed.contains(device) {
                     _ = Self.set(service, Self.systemValue)
+                    released.insert(device)
                 }
             }
         }
         changed.subtract(released)
     }
 
-    /// Sets the chosen mice again if macOS has rewritten them. Cheap enough
-    /// to call every few seconds while any mouse is chosen.
+    /// Applies the policy again, for mice that connected or that macOS
+    /// rewrote. Cheap enough to call every few seconds.
     public func refresh() {
         lock.lock()
-        let devices = devices
+        let policy = policy
         lock.unlock()
-        guard !devices.isEmpty else { return }
-        apply(devices)
+        guard policy.changesAnything else { return }
+        apply(policy)
     }
 
     /// Gives every changed mouse the system value back.
     public func stop() {
-        apply([])
+        apply(PointerAccelerationPolicy(allMiceOff: false))
     }
 
     /// Mice connected now, and whether each one has acceleration off.

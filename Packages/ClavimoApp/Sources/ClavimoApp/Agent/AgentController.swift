@@ -279,7 +279,7 @@ final class AgentController {
                 capsLockStatus = capsLock.status
             }
             startSecureInputWatch(if: !rules.remapCandidates.isEmpty || !rules.keyBindings.isEmpty)
-            startPointerAcceleration(loaded?.pointerAccelerationOff ?? [])
+            startPointerAcceleration(loaded?.pointerAcceleration ?? PointerAccelerationPolicy())
         } catch {
             // Creation fails when permissions are missing or were revoked.
             inputs.permissionsGranted = false
@@ -292,7 +292,7 @@ final class AgentController {
         compass.reset()
         capsLock.stop()
         capsLockStatus = CapsLockMapping.Status()
-        startPointerAcceleration([])
+        startPointerAcceleration(PointerAccelerationPolicy(allMiceOff: false))
         startSecureInputWatch(if: false)
         showOverlay(KeyboardOverlay())
     }
@@ -304,15 +304,15 @@ final class AgentController {
     }
 
     /// Mice without acceleration. macOS rewrites a mouse's acceleration when
-    /// its settings change or the mouse reconnects, so it is checked every
-    /// few seconds while any mouse is chosen; stopping gives every changed
-    /// mouse the system value back.
-    private func startPointerAcceleration(_ devices: Set<DeviceID>) {
+    /// its settings change or the mouse reconnects, and new mice connect, so
+    /// it is checked every few seconds while any mouse may change; stopping
+    /// gives every changed mouse the system value back.
+    private func startPointerAcceleration(_ policy: PointerAccelerationPolicy) {
         pointerTimer?.invalidate()
         pointerTimer = nil
         let controller = pointerAcceleration
-        controller.apply(devices)
-        guard !devices.isEmpty else { return }
+        controller.apply(policy)
+        guard policy.changesAnything else { return }
         pointerTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             DispatchQueue.global(qos: .utility).async { controller.refresh() }
         }

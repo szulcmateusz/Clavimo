@@ -448,30 +448,56 @@ struct ModifierTapTests {
 
 @Suite("Pointer acceleration per mouse")
 struct PointerAccelerationConfigTests {
-    static func document(_ settings: String) -> String {
+    static func document(_ settings: String, profiles: String = #"[{"id": "default", "name": "Default", "inherits": null}]"#, active: String = "default") -> String {
         """
         {"schemaVersion": 1, "configId": "c", "engine": {"enabledOnLaunch": true, "failOpen": true},
-         "activeProfileId": "default", "profiles": [{"id": "default", "name": "Default", "inherits": null}],
+         "activeProfileId": "\(active)", "profiles": \(profiles),
          "rules": [], "macros": [], "deviceSettings": [\(settings)]}
         """
     }
 
-    static func setting(_ id: String, vendor: String = "0x046D", product: String = "0xB042", pointer: String) -> String {
-        #"{"id": "\#(id)", "name": "\#(id)", "enabled": true, "profileId": "default", "priority": 50, "scope": {"deviceClass": "mouse", "vendorId": "\#(vendor)", "productId": "\#(product)"}, "pointer": \#(pointer)}"#
+    static func setting(_ id: String, profile: String = "default", device: (String, String)? = ("0x046D", "0xB042"), mode: String) -> String {
+        let scope = device.map { #"{"deviceClass": "mouse", "vendorId": "\#($0.0)", "productId": "\#($0.1)"}"# } ?? #"{"deviceClass": "mouse"}"#
+        return #"{"id": "\#(id)", "name": "\#(id)", "enabled": true, "profileId": "\#(profile)", "priority": 50, "scope": \#(scope), "pointer": {"accelerationMode": "\#(mode)"}}"#
     }
 
-    @Test func oneMouseWithoutAcceleration() throws {
-        let config = try ConfigDocument.decode(Data(Self.document(Self.setting("a", pointer: #"{"accelerationMode": "disabled"}"#)).utf8)).interpret()
+    static let mx = DeviceID(vendorID: 0x046D, productID: 0xB042)
+    static let other = DeviceID(vendorID: 0x1234, productID: 0x0001)
+
+    @Test func everyMouseIsWithoutAccelerationByDefault() throws {
+        let config = try ConfigDocument.decode(Data(Self.document("").utf8)).interpret()
+        #expect(config.pointerAcceleration.isOff(Self.mx))
+        #expect(config.pointerAcceleration.isOff(Self.other))
+    }
+
+    @Test func oneMouseCanKeepAcceleration() throws {
+        let config = try ConfigDocument.decode(Data(Self.document(Self.setting("a", mode: "system")).utf8)).interpret()
         #expect(config.unsupported.isEmpty)
-        #expect(config.pointerAccelerationOff == [DeviceID(vendorID: 0x046D, productID: 0xB042)])
+        #expect(!config.pointerAcceleration.isOff(Self.mx))
+        #expect(config.pointerAcceleration.isOff(Self.other))
         #expect(config.definitions.isEmpty, "a device setting, not an event rule")
     }
 
-    @Test func settingsForEveryMouseOrSpeedAreNotSupported() throws {
-        let everyMouse = #"{"id": "b", "name": "b", "enabled": true, "profileId": "default", "priority": 50, "scope": {"deviceClass": "mouse"}, "pointer": {"accelerationMode": "disabled"}}"#
-        let speed = Self.setting("c", pointer: #"{"accelerationMode": "disabled", "speedMultiplier": 2}"#)
-        let config = try ConfigDocument.decode(Data(Self.document([everyMouse, speed].joined(separator: ",")).utf8)).interpret()
+    @Test func everyMouseCanKeepAccelerationButOne() throws {
+        let settings = [Self.setting("all", device: nil, mode: "system"), Self.setting("mx", mode: "disabled")].joined(separator: ",")
+        let config = try ConfigDocument.decode(Data(Self.document(settings).utf8)).interpret()
+        #expect(config.unsupported.isEmpty)
+        #expect(config.pointerAcceleration.isOff(Self.mx))
+        #expect(!config.pointerAcceleration.isOff(Self.other))
+    }
+
+    @Test func theNearestProfileDecides() throws {
+        let profiles = #"[{"id": "default", "name": "Default", "inherits": null}, {"id": "work", "name": "Work", "inherits": "default"}]"#
+        let settings = [Self.setting("base", device: nil, mode: "system"), Self.setting("work", profile: "work", device: nil, mode: "disabled")].joined(separator: ",")
+        let config = try ConfigDocument.decode(Data(Self.document(settings, profiles: profiles, active: "work").utf8)).interpret()
+        #expect(config.pointerAcceleration.allMiceOff)
+    }
+
+    @Test func speedAndHalfAnIDAreNotSupported() throws {
+        let speed = #"{"id": "c", "name": "c", "enabled": true, "profileId": "default", "priority": 50, "scope": {"deviceClass": "mouse"}, "pointer": {"accelerationMode": "disabled", "speedMultiplier": 2}}"#
+        let half = #"{"id": "d", "name": "d", "enabled": true, "profileId": "default", "priority": 50, "scope": {"deviceClass": "mouse", "vendorId": "0x046D"}, "pointer": {"accelerationMode": "disabled"}}"#
+        let config = try ConfigDocument.decode(Data(Self.document([speed, half].joined(separator: ",")).utf8)).interpret()
         #expect(config.unsupported.map(\.reason) == [.pointerSettings, .pointerSettings])
-        #expect(config.pointerAccelerationOff.isEmpty)
+        #expect(config.pointerAcceleration == PointerAccelerationPolicy())
     }
 }

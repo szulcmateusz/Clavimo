@@ -647,6 +647,22 @@
         }
       }
     },
+    "%@: acceleration from macOS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Beschleunigung von macOS"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: przyspieszenie z macOS"
+          }
+        }
+      }
+    },
     "%@: holding the key must send a key, modifiers or a layer.": {
       "localizations": {
         "de": {
@@ -1351,6 +1367,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przytrzymany modyfikator działa dalej jak on sam; zmienić można tylko jego stuknięcie."
+          }
+        }
+      }
+    },
+    "A mouse pointer setting can only switch acceleration off or leave it to macOS; pointer speed is set in System Settings > Mouse.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienie wskaźnika myszy może tylko wyłączyć przyspieszenie albo zostawić je macOS; prędkość wskaźnika ustawia się w Ustawieniach systemowych > Mysz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Zeigereinstellung für Mäuse kann die Beschleunigung nur ausschalten oder macOS überlassen; die Zeigergeschwindigkeit wird in den Systemeinstellungen > Maus eingestellt."
           }
         }
       }
@@ -3490,6 +3522,7 @@
       }
     },
     "Connect a mouse to choose it here.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3506,6 +3539,7 @@
       }
     },
     "Connect the mouse first.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -4461,6 +4495,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obsłużone zdarzenia"
+          }
+        }
+      }
+    },
+    "Every mouse: acceleration from macOS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Mäuse: Beschleunigung von macOS"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie myszy: przyspieszenie z macOS"
           }
         }
       }
@@ -6883,6 +6933,22 @@
         }
       }
     },
+    "Mice without acceleration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäuse ohne Beschleunigung"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myszy bez przyspieszenia"
+          }
+        }
+      }
+    },
     "Microphone on or off": {
       "localizations": {
         "de": {
@@ -7396,6 +7462,7 @@
       }
     },
     "Mouse without acceleration": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -7859,6 +7926,22 @@
         }
       }
     },
+    "No mouse is connected now. A mouse you connect follows the switch above.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade ist keine Maus verbunden. Jede Maus, die du anschließt, folgt dem Schalter oben."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadna mysz nie jest teraz podłączona. Każda podłączona mysz będzie działać według przełącznika powyżej."
+          }
+        }
+      }
+    },
     "No rule uses this gesture.": {
       "localizations": {
         "de": {
@@ -8187,17 +8270,18 @@
       }
     },
     "Only acceleration off for one mouse (with its vendorId and productId) is supported; pointer speed is set in System Settings > Mouse.": {
+      "extractionState": "stale",
       "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obsługiwane jest tylko wyłączenie przyspieszenia dla jednej myszy (z jej vendorId i productId); prędkość wskaźnika ustawia się w Ustawieniach systemowych > Mysz."
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Unterstützt wird nur das Ausschalten der Beschleunigung für eine Maus (mit vendorId und productId); die Zeigergeschwindigkeit wird in den Systemeinstellungen > Maus eingestellt."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsługiwane jest tylko wyłączenie przyspieszenia dla jednej myszy (z jej vendorId i productId); prędkość wskaźnika ustawia się w Ustawieniach systemowych > Mysz."
           }
         }
       }
@@ -9025,6 +9109,7 @@
       }
     },
     "Pointer acceleration": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -12405,7 +12490,24 @@
         }
       }
     },
+    "The pointer moves exactly as far as your hand, however fast you move it. Only mice change: the trackpad keeps the acceleration set in macOS.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zeiger bewegt sich genau so weit wie deine Hand, egal wie schnell. Nur Mäuse ändern sich: Das Trackpad behält die Beschleunigung aus macOS."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kursor przesuwa się dokładnie tyle, ile ręka, niezależnie od tempa ruchu. Zmieniają się tylko myszy: gładzik zachowuje przyspieszenie ustawione w macOS."
+          }
+        }
+      }
+    },
     "The pointer moves exactly as far as your hand, however fast you move. Only this mouse changes; the trackpad keeps its acceleration.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -13266,6 +13368,7 @@
       }
     },
     "Turn acceleration off for one mouse only: the pointer then moves exactly as far as your hand. The trackpad and other mice keep what is set in macOS.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -14736,6 +14839,7 @@
       }
     },
     "macOS has acceleration off for every device, the trackpad included. To keep it on the trackpad, turn it back on in Mouse > Advanced and use the switches below instead.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -14747,6 +14851,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS ma wyłączone przyspieszenie dla wszystkich urządzeń, także gładzika. Żeby gładzik je zachował, włącz je z powrotem w Mysz > Zaawansowane i zamiast tego użyj przełączników poniżej."
+          }
+        }
+      }
+    },
+    "macOS has acceleration off for every device, the trackpad included. To keep it on the trackpad, turn it back on in Mouse > Advanced; Clavimo then turns it off for mice only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat die Beschleunigung für alle Geräte ausgeschaltet, auch für das Trackpad. Damit das Trackpad sie behält, schalte sie unter Maus > Erweitert wieder ein; Clavimo schaltet sie dann nur für Mäuse aus."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ma wyłączone przyspieszenie dla wszystkich urządzeń, także gładzika. Żeby gładzik je zachował, włącz je z powrotem w Mysz > Zaawansowane; Clavimo wyłączy je wtedy tylko myszom."
           }
         }
       }

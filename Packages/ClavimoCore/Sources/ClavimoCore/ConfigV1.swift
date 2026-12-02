@@ -362,7 +362,7 @@ public enum UnsupportedReason: Equatable, Sendable, CustomStringConvertible {
         case .sideSpecificChordModifiers: "side-specific chord modifiers are not supported yet"
         case let .unsupportedAction(kind): "action \(kind) is not supported yet"
         case .trackpadSettings: "only mouse and trackpad device settings are supported"
-        case .pointerSettings: "only turning pointer acceleration off for one mouse (with vendorId and productId) is supported"
+        case .pointerSettings: "mouse pointer settings support only accelerationMode disabled or system, for every mouse or one mouse (vendorId and productId)"
         case .noScrollChange: "no supported scroll change in this setting"
         case .perDeviceScrolling: "per-device scrolling is not supported yet"
         case .displayScope: "display scope is not supported"
@@ -396,8 +396,9 @@ public struct InterpretedConfig: Equatable, Sendable {
     /// Action compasses by id. A slot that cannot run is left out and
     /// reported in `unsupported` with the compass's id and name.
     public var compasses: [String: CompassDefinition] = [:]
-    /// Mice whose pointer acceleration is turned off, one entry per device.
-    public var pointerAccelerationOff: Set<DeviceID> = []
+    /// Which mice move without pointer acceleration: every mouse unless
+    /// the configuration says otherwise.
+    public var pointerAcceleration = PointerAccelerationPolicy()
 }
 
 extension ConfigDocument {
@@ -427,6 +428,7 @@ extension ConfigDocument {
         let compassIDs = Set((compasses ?? []).map(\.id))
         var claimed: Set<String> = []
         var pointerClaimed: Set<DeviceID> = []
+        var allMiceClaimed = false
         // Nearest profile first, so its rules claim triggers before
         // inherited rules are considered.
         for profileID in chain {
@@ -447,14 +449,19 @@ extension ConfigDocument {
                 guard setting["enabled"] == .bool(true), setting["profileId"]?.string == profileID else { continue }
                 let id = setting["id"]?.string ?? "?"
                 let name = setting["name"]?.string ?? id
-                // Pointer settings for one mouse change the device itself,
-                // not events; the nearest profile decides for each mouse.
+                // Pointer settings change the mice themselves, not events;
+                // the nearest profile decides, for all mice and for each one.
                 if setting["pointer"] != nil, setting["scrolling"] == nil {
                     switch Self.pointerSetting(setting) {
-                    case let .success((device, off)):
+                    case let .success((device?, off)):
                         if !pointerClaimed.contains(device) {
                             pointerClaimed.insert(device)
-                            if off { result.pointerAccelerationOff.insert(device) }
+                            result.pointerAcceleration.mice[device] = off
+                        }
+                    case let .success((nil, off)):
+                        if !allMiceClaimed {
+                            allMiceClaimed = true
+                            result.pointerAcceleration.allMiceOff = off
                         }
                     case let .failure(error):
                         result.unsupported.append(ConfigIssue(ruleID: id, ruleName: name, reason: error.reason))
@@ -547,19 +554,25 @@ extension ConfigDocument {
 
     /// Mouse wheel direction and scroll modes are supported. Pointer
     /// settings and smoothed scrolling are reported as unsupported.
-    /// A mouse's pointer setting: which device, and whether acceleration is
-    /// off. Only turning acceleration off for one mouse is supported.
-    private static func pointerSetting(_ setting: JSONValue) -> Result<(DeviceID, Bool), Unsupported> {
+    /// A mouse pointer setting: one mouse (vendorId and productId) or every
+    /// mouse (neither), and whether acceleration is off. Only switching
+    /// acceleration off or leaving it to macOS is supported.
+    private static func pointerSetting(_ setting: JSONValue) -> Result<(DeviceID?, Bool), Unsupported> {
         let scope = setting["scope"]
-        guard scope?["deviceClass"]?.string == "mouse",
-              let vendor = scope?["vendorId"]?.string.flatMap(hexID), let product = scope?["productId"]?.string.flatMap(hexID) else {
+        guard scope?["deviceClass"]?.string == "mouse", scope?["appBundleId"] == nil, scope?["displayId"] == nil else {
             return .failure(Unsupported(.pointerSettings))
+        }
+        let device: DeviceID?
+        switch (scope?["vendorId"]?.string.flatMap(hexID), scope?["productId"]?.string.flatMap(hexID)) {
+        case let (vendor?, product?): device = DeviceID(vendorID: vendor, productID: product)
+        case (nil, nil) where scope?["vendorId"] == nil && scope?["productId"] == nil: device = nil
+        default: return .failure(Unsupported(.pointerSettings))
         }
         let pointer = setting["pointer"]
         guard pointer?["speedMultiplier"] == nil, pointer?["acceleration"] == nil else { return .failure(Unsupported(.pointerSettings)) }
         switch pointer?["accelerationMode"]?.string ?? "system" {
-        case "disabled": return .success((DeviceID(vendorID: vendor, productID: product), true))
-        case "system": return .success((DeviceID(vendorID: vendor, productID: product), false))
+        case "disabled": return .success((device, true))
+        case "system": return .success((device, false))
         default: return .failure(Unsupported(.pointerSettings))
         }
     }

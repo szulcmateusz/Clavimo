@@ -163,7 +163,8 @@ struct ConfigTests {
             .wheel(vertical: ScrollAxisSettings(reverse: true), horizontal: .unchanged),
             .trackpadScroll(TrackpadScrollSettings(reverseVertical: true)),
         ])
-        #expect(result.unsupported.map(\.ruleID) == ["d", "p"])
+        #expect(result.unsupported.map(\.ruleID) == ["d"])
+        #expect(result.pointerAcceleration.allMiceOff, "every mouse without acceleration")
     }
 
     @Test func encodingRoundTripsAndKeepsSchemaShape() throws {
